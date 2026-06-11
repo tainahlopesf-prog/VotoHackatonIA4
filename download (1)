@@ -1,0 +1,556 @@
+import React from "react";
+import { GameState, MISSIONS } from "../types";
+import { motion } from "motion/react";
+import { Users, Timer, HelpCircle, Trophy, Sparkles, Check, Play } from "lucide-react";
+
+interface PresenterDashboardProps {
+  gameState: GameState;
+  onAdminAction: (action: string) => void;
+  getStableCoordinates: (playerId: string, roundIndex: number) => { x: number; y: number; angle: number };
+}
+
+export const SOLUTIONS = [
+  {
+    round: 0,
+    options: {
+      "1": {
+        group: "Grupo 01",
+        title: "Grupo 01 (Time Azul)",
+        subtitle: "Solução para a Missão 1",
+        tech: "Desenvolvimento de IA para estimar premissas (baseline) a partir de proxys do setor, simular projeções financeiras em painel de ROI e exportar relatório de Business Case com gráficos em formato de apresentação.",
+        icon: "📊",
+      },
+      "2": {
+        group: "Grupo 02",
+        title: "Grupo 02 (Time Laranja)",
+        subtitle: "Solução para a Missão 1",
+        tech: "Desenvolvimento de IA para estimar premissas (baseline) a partir de proxys do setor, simular projeções financeiras em painel de ROI e exportar relatório de Business Case com gráficos em formato de apresentação.",
+        icon: "📈",
+      }
+    }
+  },
+  {
+    round: 1,
+    options: {
+      "1": {
+        group: "Grupo 03",
+        title: "Grupo 03 (Time Azul)",
+        subtitle: "Solução para a Missão 2",
+        tech: "Desenvolvimento de IA para cruzar o histórico de tickets de suporte da conta, realizar triagem automática de dores, gerar pílulas de conhecimento curtas/hiper-focadas na dor operacional e estruturar um dashboard de métricas de autoatendimento.",
+        icon: "📲",
+      },
+      "2": {
+        group: "Grupo 04",
+        title: "Grupo 04 (Time Laranja)",
+        subtitle: "Solução para a Missão 2",
+        tech: "Desenvolvimento de IA para cruzar o histórico de tickets de suporte da conta, realizar triagem automática de dores, gerar pílulas de conhecimento curtas/hiper-focadas na dor operacional e estruturar um dashboard de métricas de autoatendimento.",
+        icon: "🧭",
+      }
+    }
+  },
+  {
+    round: 2,
+    options: {
+      "1": {
+        group: "Grupo 05",
+        title: "Grupo 05 (Time Azul)",
+        subtitle: "Solução para a Missão 3",
+        tech: "Desenvolvimento de IA para analisar reuniões de diagnóstico gravadas, identificar automaticamente gargalos/ineficiências mencionadas e estruturar uma sugestão automatizada de arquitetura e proposta técnica de expansão com ganhos operacionais na V360.",
+        icon: "⚡",
+      },
+      "2": {
+        group: "Grupo 06",
+        title: "Grupo 06 (Time Laranja)",
+        subtitle: "Solução para a Missão 3",
+        tech: "Desenvolvimento de IA para analisar reuniões de diagnóstico gravadas, identificar automaticamente gargalos/ineficiências mencionadas e estruturar uma sugestão automatizada de arquitetura e proposta técnica de expansão com ganhos operacionais na V360.",
+        icon: "🎨",
+      }
+    }
+  },
+];
+
+export default function PresenterDashboard({
+  gameState,
+  onAdminAction,
+  getStableCoordinates,
+}: PresenterDashboardProps) {
+  const currentMission = MISSIONS[gameState.currentRoundIndex];
+  const currentSolutions = SOLUTIONS[gameState.currentRoundIndex]?.options;
+  const players = Object.values(gameState.players);
+  const activePlayers = players.filter((p) => p.active);
+  const totalVotesCount = activePlayers.filter((p) => p.votes[gameState.currentRoundIndex] !== null).length;
+
+  // Calculate vote distributions
+  let g1VotesCount = 0;
+  let g2VotesCount = 0;
+  
+  activePlayers.forEach((p) => {
+    const v = p.votes[gameState.currentRoundIndex];
+    if (v === "1") g1VotesCount++;
+    if (v === "2") g2VotesCount++;
+  });
+
+  const percentG1 = totalVotesCount > 0 ? Math.round((g1VotesCount / totalVotesCount) * 100) : 0;
+  const percentG2 = totalVotesCount > 0 ? Math.round((g2VotesCount / totalVotesCount) * 100) : 0;
+
+  // Active players ready for "Preparados" check
+  const readyPlayers = activePlayers.filter((p) => p.ready);
+  const readyCount = readyPlayers.length;
+  const totalActiveCount = activePlayers.length;
+  const percentReady = totalActiveCount > 0 ? Math.round((readyCount / totalActiveCount) * 100) : 0;
+
+  // Group overall scores across all rounds to show individual winning group per mission
+  const getMissionResults = () => {
+    const results = [];
+    for (let r = 0; r < 3; r++) {
+      let option1Votes = 0;
+      let option2Votes = 0;
+      players.forEach((p) => {
+        if (p.votes[r] === "1") option1Votes++;
+        if (p.votes[r] === "2") option2Votes++;
+      });
+      
+      const g1 = SOLUTIONS[r].options["1"].group;
+      const g2 = SOLUTIONS[r].options["2"].group;
+      
+      let winner = "Empate";
+      if (option1Votes > option2Votes) {
+        winner = g1;
+      } else if (option2Votes > option1Votes) {
+        winner = g2;
+      } else if (option1Votes === 0 && option2Votes === 0) {
+        winner = "Sem votos";
+      }
+      
+      results.push({
+        round: r,
+        option1Votes,
+        option2Votes,
+        winner,
+        g1,
+        g2,
+      });
+    }
+    return results;
+  };
+
+  const missionResults = getMissionResults();
+
+  return (
+    <div className="relative min-h-screen bg-navy p-6 md:p-10 flex flex-col justify-between overflow-hidden">
+      
+      {/* Background orbs */}
+      <div className="absolute top-[-150px] right-[-150px] w-[500px] h-[500px] rounded-full bg-orange blur-[160px] opacity-20 pointer-events-none" />
+      <div className="absolute bottom-[-150px] left-[-150px] w-[500px] h-[500px] rounded-full bg-brand-purple blur-[160px] opacity-30 pointer-events-none" />
+
+      {/* HEADER SECTION */}
+      <header className="flex flex-col md:flex-row justify-between items-center gap-4 z-10 pb-6 border-b border-brand-purple/20">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-orange/20 border border-orange flex items-center justify-center font-display text-lg text-orange font-bold">
+            V
+          </div>
+          <div>
+            <h1 className="font-display text-xl tracking-wider text-brand-white leading-none">
+              V360 HACKATHON IA
+            </h1>
+            <p className="text-[10px] text-brand-grey font-mono uppercase tracking-widest mt-1">
+              Painel de Apresentação / Modo Projetor
+            </p>
+          </div>
+        </div>
+
+        {/* Live Active Voting Counters */}
+        <div className="flex items-center gap-3">
+          <div className="px-4 py-1.5 rounded-[25px] bg-[#0A123E] border border-brand-purple/30 flex items-center gap-2 text-xs font-mono font-medium">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#10B981] animate-pulse" />
+            <span className="text-brand-white">{totalActiveCount} Votantes Conectados</span>
+          </div>
+
+          {gameState.roundPhase === "REGISTRATION" && (
+            <button
+              onClick={() => onAdminAction("start")}
+              className="flex items-center gap-1.5 px-4 py-1.5 rounded-[25px] bg-orange hover:bg-orange/90 text-brand-white text-xs font-bold uppercase cursor-pointer shadow-lg"
+            >
+              <Play className="w-3.5 h-3.5" />
+              <span>Começar Evento</span>
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* CENTRAL CONTEXT SWITCHER CONTAINER */}
+      <main className="my-auto py-8 z-10 max-w-7xl mx-auto w-full">
+        {gameState.roundPhase === "REGISTRATION" ? (
+          /* REGISTRATION SCREEN: WAITING ROOM */
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="text-center py-10 max-w-xl mx-auto"
+          >
+            <div className="inline-block relative p-4 mb-6">
+              <div className="absolute inset-0 rounded-full bg-brand-purple blur-3xl opacity-30 animate-pulse" />
+              <div className="w-20 h-20 rounded-full bg-navy/80 border-2 border-orange/80 flex items-center justify-center mx-auto text-4xl">
+                🚀
+              </div>
+            </div>
+            <h2 className="font-display text-4xl mb-4 text-brand-white font-extrabold leading-none">
+              SALADE ESPERA: HACKATHON IA — CS
+            </h2>
+            <div className="text-brand-grey text-base leading-relaxed mb-8 max-w-md mx-auto">
+              Acesse pelo seu dispositivo, preencha o seu nome e selecione o avatar para participar! Vencerá o Grupo com soluções de IA mais fantásticas nas 3 missões.
+            </div>
+
+            {/* Waiting Voters Attendance Grid */}
+            <div className="bg-[#0A123E]/60 border border-brand-purple/20 rounded-[15px] p-6 max-h-[300px] overflow-y-auto">
+              <h3 className="text-xs font-bold uppercase tracking-widest text-brand-grey mb-4 flex items-center justify-between font-mono">
+                <span>Participantes ({players.length})</span>
+                <span className="text-orange">{activePlayers.length} online</span>
+              </h3>
+              
+              {players.length === 0 ? (
+                <div className="text-brand-grey/40 text-xs py-10 font-mono">
+                  Aguardando os primeiros votantes...
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {players.map((p) => (
+                    <motion.div
+                      key={p.id}
+                      initial={{ scale: 0.8, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      className={`flex items-center gap-2 px-3 py-2 rounded-[15px] border ${
+                        p.active
+                          ? "bg-navy/90 border-[#10B981]/30 text-brand-white"
+                          : "bg-navy/30 border-brand-purple/10 text-brand-grey/40"
+                      }`}
+                    >
+                      <div
+                        className="w-8 h-8 rounded-full flex items-center justify-center text-lg shrink-0 shadow-sm"
+                        style={{ backgroundColor: p.color + "25", border: `1px solid ${p.color}` }}
+                      >
+                        {p.avatar}
+                      </div>
+                      <span className="text-xs font-bold truncate tracking-wide">{p.name}</span>
+                      {p.active && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] ml-auto shrink-0 animate-pulse" />
+                      )}
+                    </motion.div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </motion.div>
+        ) : gameState.roundPhase === "COMPLETED" ? (
+          /* HACKATHON SUMMARY FINISHED SCREEN */
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="max-w-6xl mx-auto bg-[#0A123E]/80 border border-brand-purple/30 rounded-[15px] p-8 md:p-12 text-center shadow-2xl relative animate-fadeIn"
+          >
+            {/* Celebration starburst effects */}
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[350px] h-[350px] bg-brand-purple/25 rounded-full blur-[100px] pointer-events-none" />
+            
+            <span className="px-4 py-1.5 rounded-[25px] bg-orange text-brand-white text-xs font-mono font-bold tracking-widest uppercase mb-4 inline-block">
+              RESULTADO FINAL DO HACKATHON
+            </span>
+            <h2 className="font-display text-4xl md:text-5xl text-brand-white mb-8 leading-none tracking-wider uppercase font-black">
+              QUADRO DE CAMPEÕES POR MISSÃO
+            </h2>
+
+            {/* Mission by Mission Winners */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch mb-8 text-left">
+              {missionResults.map((result, idx) => {
+                const mission = MISSIONS[idx];
+                const opt1Group = SOLUTIONS[idx].options["1"].group;
+                const opt2Group = SOLUTIONS[idx].options["2"].group;
+                const isWinnerG1 = result.winner === opt1Group;
+                const isWinnerG2 = result.winner === opt2Group;
+                const isEmpate = result.winner === "Empate";
+                const isNoVotes = result.winner === "Sem votos";
+
+                return (
+                  <div key={idx} className="p-5 rounded-[15px] bg-[#050B2E]/60 border border-brand-purple/20 flex flex-col justify-between relative overflow-hidden">
+                    <div>
+                      <div className="flex justify-between items-center mb-3">
+                        <span className="text-[10px] font-bold uppercase font-mono tracking-widest text-[#2563EB]">Missão 0{idx + 1}</span>
+                        <Trophy className="w-4 h-4 text-orange" />
+                      </div>
+                      <h3 className="text-base font-bold text-brand-white leading-tight font-display mb-2">{mission.title}</h3>
+                      <p className="text-[11px] text-brand-grey/80 leading-relaxed min-h-[48px] mb-4">{mission.description}</p>
+                      
+                      <div className="space-y-2 border-t border-brand-purple/10 pt-3">
+                        <div className={`p-2 rounded-[8px] flex justify-between items-center text-xs font-mono ${isWinnerG1 ? "bg-[#2563EB]/20 text-brand-white border border-[#2563EB]/40 font-bold" : "text-brand-grey/60 bg-navy/20"}`}>
+                          <span>{opt1Group}</span>
+                          <span>{result.option1Votes} {result.option1Votes === 1 ? "voto" : "votos"}</span>
+                        </div>
+                        <div className={`p-2 rounded-[8px] flex justify-between items-center text-xs font-mono ${isWinnerG2 ? "bg-orange/20 text-brand-white border border-orange/40 font-bold" : "text-brand-grey/60 bg-navy/20"}`}>
+                          <span>{opt2Group}</span>
+                          <span>{result.option2Votes} {result.option2Votes === 1 ? "voto" : "votos"}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-5 border-t border-brand-purple/10 pt-3 text-center">
+                      <span className="text-[10px] text-brand-grey/50 font-mono block uppercase">Campeão do Desafio:</span>
+                      <span className="text-sm font-bold font-display text-emerald-400 uppercase tracking-widest block mt-1">
+                        {isNoVotes ? "Sem votos" : isEmpate ? "Empate Técnico" : `🏆 ${result.winner}`}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="p-5 bg-[#050B2E]/90 rounded-[15px] border border-brand-purple/10 max-w-2xl mx-auto mb-8 text-xs text-brand-grey leading-relaxed text-left">
+              <p className="font-bold text-brand-white flex items-center gap-2 mb-1.5 justify-center">
+                <Sparkles className="w-4 h-4 text-orange" /> Parabéns a todos os 6 grupos participantes!
+              </p>
+              <p className="text-center">
+                Cada desafio exigiu extrema criatividade, profundidade técnica e foco no cliente. Todas as soluções apresentadas provam a força transformadora da Inteligência Artificial em Customer Success no Hub Tech V360.
+              </p>
+            </div>
+
+            <button
+              onClick={() => onAdminAction("reset")}
+              className="px-6 py-3 bg-orange hover:bg-orange/90 text-brand-white font-bold rounded-[25px] flex items-center gap-2 mx-auto uppercase text-xs tracking-wider cursor-pointer"
+            >
+              <span>Reiniciar Novo Evento</span>
+            </button>
+          </motion.div>
+        ) : (
+          /* ACTIVE GAME ROUND (VOTING OR RESULTS PHASE) */
+          <div>
+            {/* Header of Round: Challenge details */}
+            <div className="text-center max-w-3xl mx-auto mb-8 font-sans">
+              <span className="px-4 py-1.5 rounded-[25px] bg-[#0A123E] border border-brand-purple/40 text-orange text-xs font-mono font-bold tracking-widest uppercase mb-3 inline-block">
+                MISSÃO HACKATHON #0{gameState.currentRoundIndex + 1}
+              </span>
+              <h2 className="font-display text-4xl md:text-5xl text-brand-white leading-none font-black text-center uppercase tracking-wide">
+                {currentMission.title}
+              </h2>
+              <p className="text-brand-grey/80 text-sm mt-2 max-w-xl mx-auto">
+                {currentMission.description}
+              </p>
+            </div>
+
+            {/* Voting Arena & Stamp Visualizer */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+              
+              {/* Option GROUP 1 Card */}
+              <div className={`vote-card relative group/card p-6 min-h-[350px] shadow-xl overflow-hidden ${
+                gameState.roundPhase === "RESULTS" && g1VotesCount > g2VotesCount ? "active" : ""
+              }`}>
+                <div className="absolute top-2 right-2 px-3 py-1 rounded-[15px] bg-[#2563EB]/10 border border-[#2563EB]/40 text-[#2563EB] font-bold text-[10px] uppercase font-mono tracking-wider">
+                  {currentSolutions?.["1"]?.group}
+                </div>
+
+                {/* Option Header */}
+                <div className="flex items-center gap-4 mb-4">
+                  <div className="w-12 h-12 rounded-full bg-[#2563EB]/20 border border-[#2563EB]/60 flex items-center justify-center text-3xl shrink-0">
+                    {currentSolutions?.["1"]?.icon}
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-bold text-brand-white leading-tight">
+                      {currentSolutions?.["1"]?.title}
+                    </h3>
+                    <p className="text-xs text-brand-grey font-mono uppercase tracking-wider">
+                      {currentSolutions?.["1"]?.subtitle}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="text-brand-white/80 text-sm leading-relaxed p-4 bg-[#050B2E]/80 rounded-[10px] border border-brand-purple/10">
+                  {currentSolutions?.["1"]?.tech}
+                </div>
+
+                {/* Live Real-time percentage counter if in results */}
+                {gameState.roundPhase === "RESULTS" && (
+                  <div className="mt-6 flex justify-between items-center bg-[#050B2E] p-3 rounded-[15px] border border-[#2563EB]/25">
+                    <span className="text-xs font-mono tracking-wider text-[#2563EB] font-bold">TOTAL VOTOS:</span>
+                    <span className="font-display text-3xl text-brand-white font-black">{percentG1}% <span className="text-xs text-brand-grey">({g1VotesCount})</span></span>
+                  </div>
+                )}
+
+                {/* STAMP CANVAS - DYNAMIC CONTAINER FOR FLOATING BADGES */}
+                <div className="absolute inset-0 w-full h-full pointer-events-none mt-12 bg-transparent z-10">
+                  {activePlayers
+                    .filter((p) => p.votes[gameState.currentRoundIndex] === "1")
+                    .map((p) => {
+                      const coords = getStableCoordinates(p.id, gameState.currentRoundIndex);
+                      return (
+                        <motion.div
+                          key={p.id}
+                          initial={{ scale: 0, rotate: 0, opacity: 0 }}
+                          animate={{ scale: 1, rotate: coords.angle, opacity: 1 }}
+                          transition={{ type: "spring", stiffness: 220, damping: 14 }}
+                          style={{
+                            position: "absolute",
+                            left: `${coords.x}%`,
+                            top: `${coords.y}%`,
+                            borderColor: p.color,
+                            boxShadow: `0 0 15px ${p.color}25`,
+                          }}
+                          className="transform -translate-x-1/2 -translate-y-1/2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-[25px] border bg-[#050B2E] text-brand-white shadow-xl backdrop-blur-sm pointer-events-auto cursor-pointer leading-none"
+                        >
+                          <span className="text-base leading-none shrin-0">{p.avatar}</span>
+                          <span className="text-[10px] font-bold tracking-wide truncate max-w-[80px]" style={{ color: p.color }}>
+                            {p.name}
+                          </span>
+                        </motion.div>
+                      );
+                    })}
+                </div>
+              </div>
+
+               {/* Option GROUP 2 Card */}
+              <div className={`vote-card relative group/card p-6 min-h-[350px] shadow-xl overflow-hidden ${
+                gameState.roundPhase === "RESULTS" && g2VotesCount > g1VotesCount ? "active" : ""
+              }`}>
+                <div className="absolute top-2 right-2 px-3 py-1 rounded-[15px] bg-orange/10 border border-orange/40 text-orange font-bold text-[10px] uppercase font-mono tracking-wider">
+                  {currentSolutions?.["2"]?.group}
+                </div>
+
+                {/* Option Header */}
+                <div className="flex items-center gap-4 mb-4">
+                  <div className="w-12 h-12 rounded-full bg-orange/20 border border-orange/60 flex items-center justify-center text-3xl shrink-0">
+                    {currentSolutions?.["2"]?.icon}
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-bold text-brand-white leading-tight">
+                      {currentSolutions?.["2"]?.title}
+                    </h3>
+                    <p className="text-xs text-brand-grey font-mono uppercase tracking-wider">
+                      {currentSolutions?.["2"]?.subtitle}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="text-brand-white/80 text-sm leading-relaxed p-4 bg-[#050B2E]/80 rounded-[10px] border border-brand-purple/10">
+                  {currentSolutions?.["2"]?.tech}
+                </div>
+
+                {/* Live Real-time percentage counter if in results */}
+                {gameState.roundPhase === "RESULTS" && (
+                  <div className="mt-6 flex justify-between items-center bg-[#050B2E] p-3 rounded-[15px] border border-orange/25">
+                    <span className="text-xs font-mono tracking-wider text-orange font-bold">TOTAL VOTOS:</span>
+                    <span className="font-display text-3xl text-brand-white font-black">{percentG2}% <span className="text-xs text-brand-grey">({g2VotesCount})</span></span>
+                  </div>
+                )}
+
+                {/* STAMP CANVAS - DYNAMIC CONTAINER FOR FLOATING BADGES */}
+                <div className="absolute inset-0 w-full h-full pointer-events-none mt-12 bg-transparent z-10">
+                  {activePlayers
+                    .filter((p) => p.votes[gameState.currentRoundIndex] === "2")
+                    .map((p) => {
+                      const coords = getStableCoordinates(p.id, gameState.currentRoundIndex);
+                      return (
+                        <motion.div
+                          key={p.id}
+                          initial={{ scale: 0, rotate: 0, opacity: 0 }}
+                          animate={{ scale: 1, rotate: coords.angle, opacity: 1 }}
+                          transition={{ type: "spring", stiffness: 220, damping: 14 }}
+                          style={{
+                            position: "absolute",
+                            left: `${coords.x}%`,
+                            top: `${coords.y}%`,
+                            borderColor: p.color,
+                            boxShadow: `0 0 15px ${p.color}25`,
+                          }}
+                          className="transform -translate-x-1/2 -translate-y-1/2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-[25px] border bg-[#050B2E] text-brand-white shadow-xl backdrop-blur-sm pointer-events-auto cursor-pointer leading-none"
+                        >
+                          <span className="text-base leading-none shrin-0">{p.avatar}</span>
+                          <span className="text-[10px] font-bold tracking-wide truncate max-w-[80px]" style={{ color: p.color }}>
+                            {p.name}
+                          </span>
+                        </motion.div>
+                      );
+                    })}
+                </div>
+              </div>
+
+            </div>
+
+            {/* DYNAMIC TIMERS & PREPARADOS SYNCHRONIZER FOOTER */}
+            <div className="mt-8 flex flex-col md:flex-row items-center justify-between gap-6 bg-[#000523]/80 border border-brand-purple/20 p-5 rounded-[15px]">
+              
+              {/* Left detail timer */}
+              {gameState.roundPhase === "VOTING" ? (
+                <div className="flex items-center gap-4">
+                  <div className="relative w-14 h-14 flex items-center justify-center">
+                    {/* SVG circular dial timer */}
+                    <svg className="absolute inset-x-0 w-full h-full transform -rotate-90">
+                      <circle cx="28" cy="28" r="24" stroke="#0A123E" strokeWidth="4" fill="transparent" />
+                      <circle
+                        cx="28"
+                        cy="28"
+                        r="24"
+                        stroke={gameState.timerRemaining <= 5 ? "#DC2626" : "#D46900"}
+                        strokeWidth="4"
+                        fill="transparent"
+                        strokeDasharray={150}
+                        strokeDashoffset={150 - (150 * gameState.timerRemaining) / 30}
+                        className="transition-all duration-1000 ease-linear"
+                      />
+                    </svg>
+                    <span className="text-lg font-mono font-bold text-brand-white">{gameState.timerRemaining}</span>
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-widest text-[#D46900] flex items-center gap-1.5 font-mono">
+                      <Timer className="w-3.5 h-3.5 animate-spin" /> VOTANDO AGORA...
+                    </p>
+                    <p className="text-[11px] text-brand-grey font-mono mt-0.5">
+                      Submeta seu voto no dispositivo. {totalVotesCount} / {totalActiveCount} votaram.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                /* Results: Waiting on Ready statuses */
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-full border border-[#10B981]/50 bg-[#10B981]/10 flex items-center justify-center text-xl shrink-0">
+                    🏁
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-bold uppercase tracking-widest text-emerald-500 font-mono flex items-center gap-1.5">
+                      <Check className="w-4 h-4 text-emerald-400" /> VOTAÇÃO ENCERRADA!
+                    </h4>
+                    <p className="text-[11px] text-brand-grey font-mono mt-1">
+                      Aguardando confirmação: todos devem clicar em <span className="text-emerald-400 font-semibold uppercase">"Preparados?"</span> para o próximo desafio!
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Ready Status Progress Gauge */}
+              {gameState.roundPhase === "RESULTS" && (
+                <div className="w-full md:w-80 space-y-1.5 shrink-0">
+                  <div className="flex justify-between items-baseline text-xs font-mono">
+                    <span className="text-brand-grey/70">PRONTOS PARA AVANÇAR:</span>
+                    <span className="font-bold text-emerald-400">{readyCount} / {totalActiveCount} ({percentReady}%)</span>
+                  </div>
+                  <div className="w-full h-3 bg-navy rounded-full overflow-hidden border border-brand-purple/20">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${percentReady}%` }}
+                      className="h-full bg-gradient-to-r from-brand-purple to-[#10B981] rounded-full"
+                    />
+                  </div>
+                </div>
+              )}
+
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* FOOTER */}
+      <footer className="w-full flex flex-col md:flex-row justify-between items-center pt-6 border-t border-brand-purple/15 text-xs text-brand-grey/50 z-10 font-mono mt-8">
+        <div>
+          <span>PRODUTO INTERNO CONSTRUÍDO PARA V360 CS TECH HUB — INOVAÇÃO IA</span>
+        </div>
+        <div className="mt-2 md:mt-0 uppercase tracking-widest text-[10px]">
+          v{gameState.currentRoundIndex + 1}.0 — REAL-TIME EMULATOR ACTIVE
+        </div>
+      </footer>
+    </div>
+  );
+}

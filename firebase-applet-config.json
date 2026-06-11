@@ -1,0 +1,78 @@
+export interface Player {
+  id: string;
+  name: string;
+  avatar: string;
+  color: string;
+  ready: boolean;
+  active: boolean;
+  votes: (string | null)[];
+  participatedMissionId?: string | null;
+  lastSeen?: number;
+}
+
+export interface GameState {
+  currentRoundIndex: number;
+  roundPhase: "REGISTRATION" | "VOTING" | "RESULTS" | "COMPLETED";
+  timerRemaining: number;
+  players: Record<string, Player>;
+  startedAt: number | null;
+}
+
+export interface Mission {
+  id: string;
+  title: string;
+  description: string;
+}
+
+export const MISSIONS: Mission[] = [
+  {
+    id: "m1",
+    title: "DESMISTIFICANDO O ROI",
+    description: "Estimar as premissas do cliente (baseline) a partir de proxys de setor, simular projeções financeiras em um painel interativo de ROI e gerar um Business Case exportável com gráficos para tomadores de decisão.",
+  },
+  {
+    id: "m2",
+    title: "MICROLEARNING SOB DEMANDA",
+    description: "Cruzar o histórico de tickets de suporte da conta para triar dores operacionais, gerar pílulas de conhecimento curtas/hiper-focadas na dor operacional e estruturar um dashboard de métricas de autoatendimento.",
+  },
+  {
+    id: "m3",
+    title: "DO DIAGNÓSTICO À PROPOSTA",
+    description: "Analisar reuniões de diagnóstico gravadas, identificar automaticamente gargalos/ineficiências mencionadas e estruturar uma sugestão automatizada de arquitetura e proposta técnica de expansão com ganhos operacionais na V360.",
+  },
+];
+
+export interface AvatarOption {
+  emoji: string;
+  label: string;
+}
+
+export const AVATAR_OPTIONS: AvatarOption[] = [
+  { emoji: "🧑‍💻", label: "Dev Criador" },
+  { emoji: "👩‍💻", label: "Dev Criadora" },
+  { emoji: "🧑‍💼", label: "Estrategista de CS" },
+  { emoji: "👩‍💼", label: "Analista de CS" },
+  { emoji: "🦸‍♂️", label: "Super Herói CS" },
+  { emoji: "🦸‍♀️", label: "Super Heroína CS" },
+  { emoji: "🥷", label: "Ninja Tech" },
+  { emoji: "🕵️‍♂️", label: "Detetive de Diagnóstico" },
+  { emoji: "👨‍🚀", label: "Explorador de ROI" },
+  { emoji: "👩‍🚀", label: "Exploradora de ROI" },
+  { emoji: "🧙‍♂️", label: "Mago dos Prompts" },
+  { emoji: "🧙‍♀️", label: "Maga da IA" },
+  { emoji: "👨‍🔬", label: "Cientista de Resoluções" },
+  { emoji: "👩‍🔬", label: "Cientista de Resoluções" },
+  { emoji: "🤖", label: "Robô Sábio" },
+  { emoji: "🧠", label: "Mente Coletiva" },
+  { emoji: "💡", label: "Farol de Ideias" },
+  { emoji: "🎯", label: "Foco no Resultado" },
+];
+
+export const BRAND_COLORS = [
+  { name: "Action Orange", hex: "#D46900" },
+  { name: "Electric Purple", hex: "#6A38B3" },
+  { name: "Bright Blue", hex: "#2563EB" },
+  { name: "Emerald Green", hex: "#10B981" },
+  { name: "Rose Pink", hex: "#EC4899" },
+  { name: "Golden Amber", hex: "#F59E0B" },
+];

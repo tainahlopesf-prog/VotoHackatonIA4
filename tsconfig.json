@@ -1,0 +1,6 @@
+{
+  "name": "V360 IA Hackathon Voting",
+  "description": "Aplicativo de votação em tempo real para decidir a melhor solução no hackathon de IA da área de CS da V360.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

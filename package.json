@@ -1,0 +1,42 @@
+{
+  "entities": {
+    "game": {
+      "title": "Game State",
+      "description": "Represents the active game/hackathon state",
+      "type": "object",
+      "properties": {
+        "currentRoundIndex": { "type": "integer", "description": "The current round index (0 to 2)" },
+        "roundPhase": { "type": "string", "enum": ["REGISTRATION", "VOTING", "RESULTS", "COMPLETED"], "description": "The active phase of the hackathon" },
+        "timerRemaining": { "type": "integer", "description": "Seconds remaining in current voting phase" },
+        "startedAt": { "type": "integer", "description": "Timestamp when the game started" }
+      },
+      "required": ["currentRoundIndex", "roundPhase", "timerRemaining"]
+    },
+    "player": {
+      "title": "Player Profile",
+      "description": "Represents an active voting player in the hackathon",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier of the player" },
+        "name": { "type": "string", "description": "Player's custom screening name" },
+        "avatar": { "type": "string", "description": "Voter custom rocket/emoji avatar character" },
+        "color": { "type": "string", "description": "Hex color code for branding" },
+        "ready": { "type": "boolean", "description": "If user is ready for next mission/challenge" },
+        "active": { "type": "boolean", "description": "If user is connected via live SSE/socket" },
+        "votes": { "type": "array", "description": "List of three selections indicating the vote (1 or 2)" },
+        "lastSeen": { "type": "integer", "description": "Last heartbeat tick of the voter" }
+      },
+      "required": ["id", "name", "avatar", "color", "ready", "active", "votes", "lastSeen"]
+    }
+  },
+  "firestore": {
+    "/games/{gameId}": {
+      "schema": "game",
+      "description": "Master game state coordinate document."
+    },
+    "/games/{gameId}/players/{playerId}": {
+      "schema": "player",
+      "description": "Active players and their registered selections subcollection under the game scope"
+    }
+  }
+}

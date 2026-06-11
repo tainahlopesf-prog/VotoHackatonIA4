@@ -1,0 +1,48 @@
+import { initializeApp, getApps, getApp } from "firebase/app";
+import { getAuth } from "firebase/auth";
+import { getFirestore } from "firebase/firestore";
+import firebaseConfigJSON from "../firebase-applet-config.json";
+
+// Resolve configuration from JSON or Vite public env vars
+const config = {
+  apiKey: (import.meta as any).env?.VITE_FIREBASE_API_KEY || firebaseConfigJSON.apiKey || "",
+  authDomain: (import.meta as any).env?.VITE_FIREBASE_AUTH_DOMAIN || firebaseConfigJSON.authDomain || "",
+  projectId: (import.meta as any).env?.VITE_FIREBASE_PROJECT_ID || firebaseConfigJSON.projectId || "",
+  storageBucket: (import.meta as any).env?.VITE_FIREBASE_STORAGE_BUCKET || firebaseConfigJSON.storageBucket || "",
+  messagingSenderId: (import.meta as any).env?.VITE_FIREBASE_MESSAGING_SENDER_ID || firebaseConfigJSON.messagingSenderId || "",
+  appId: (import.meta as any).env?.VITE_FIREBASE_APP_ID || firebaseConfigJSON.appId || "",
+  measurementId: (import.meta as any).env?.VITE_FIREBASE_MEASUREMENT_ID || firebaseConfigJSON.measurementId || "",
+  firestoreDatabaseId: (import.meta as any).env?.VITE_FIREBASE_FIRESTORE_DB_ID || firebaseConfigJSON.firestoreDatabaseId || "(default)"
+};
+
+const isValidConfig = config.apiKey && config.projectId;
+
+let firebaseApp;
+let db: ReturnType<typeof getFirestore> | null = null;
+let auth: ReturnType<typeof getAuth> | null = null;
+let isFirebaseActive = false;
+
+if (isValidConfig) {
+  try {
+    if (getApps().length === 0) {
+      firebaseApp = initializeApp(config);
+    } else {
+      firebaseApp = getApp();
+    }
+    // Respect custom database ID if provided, otherwise default to '(default)'
+    const dbId = config.firestoreDatabaseId && config.firestoreDatabaseId !== "(default)"
+      ? config.firestoreDatabaseId
+      : undefined;
+    
+    db = getFirestore(firebaseApp, dbId);
+    auth = getAuth(firebaseApp);
+    isFirebaseActive = true;
+    console.log("Firebase initialized successfully with project ID:", config.projectId);
+  } catch (err) {
+    console.error("Failed to initialize Firebase:", err);
+  }
+} else {
+  console.log("Empty or incomplete Firebase credentials. Running on Local Simulation active mode.");
+}
+
+export { db, auth, isFirebaseActive };
